@@ -108,18 +108,27 @@ def enrich_rag_query(question: str, plan: RoutePlan, dwh_result: QueryResult | N
 
     col_idx = {c.lower(): i for i, c in enumerate(dwh_result.columns)}
     values: list[str] = []
+    base_lower = base.lower()
     for dim in ENRICH_DIMS:
         if dim not in col_idx or len(values) >= 4:
             continue
         i = col_idx[dim]
+        distinct: list[str] = []
         for row in dwh_result.rows[:15]:
             v = row[i]
             if v is None or isinstance(v, (int, float)):
                 continue
             s = str(v).strip()
-            if 1 <= len(s) <= 40 and s not in values:
-                values.append(s)
+            if 1 <= len(s) <= 40 and s not in distinct:
+                distinct.append(s)
+        # Values already mentioned in the question are the strongest disambiguation signal.
+        ordered = [s for s in distinct if s.lower() in base_lower] + [
+            s for s in distinct if s.lower() not in base_lower
+        ]
+        for s in ordered:
+            if len(values) >= 4:
                 break
+            values.append(s)
     if not values:
         return base[:MAX_RAG_QUERY_CHARS]
     extra = " ".join(values)

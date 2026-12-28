@@ -375,6 +375,47 @@ def cmd_models(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_eval(args: argparse.Namespace) -> int:
+    from rag.eval import (
+        format_report,
+        load_questions,
+        run_e2e,
+        run_retrieval,
+        run_semantic,
+        save_report,
+    )
+
+    offline = args.offline or args.llm == "fake"
+    if args.mode == "e2e" and not (args.yes or offline):
+        print(
+            "Live e2e eval calls a free-tier LLM (Groq cap: 100 requests/day). "
+            "Pass --yes to confirm, or --offline / --llm fake for the zero-LLM baseline.",
+            file=sys.stderr,
+        )
+        return 2
+
+    questions = load_questions()
+    if args.limit:
+        questions = questions[:args.limit]
+    settings = load_settings()
+    if args.mode == "retrieval":
+        summary = run_retrieval(settings, questions, k=args.k)
+    elif args.mode == "semantic":
+        summary = run_semantic(settings, questions)
+    else:
+        delay = args.delay if args.delay is not None else (0.0 if offline else 6.2)
+        summary = run_e2e(settings, questions, llm_preferred=args.llm if not offline else None,
+                          offline=offline, delay=delay, k=args.k)
+
+    if args.json:
+        print(json.dumps(summary, indent=2, default=str))
+    else:
+        print(format_report(summary))
+    path = save_report(summary, Path(args.out) if args.out else None)
+    print(f"Report: {path}", file=sys.stderr)
+    return 0 if summary["passed"] == summary["total"] else 1
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     from rag.llm import LLMError, build_llm_client
 
@@ -500,10 +541,15 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("eval", help="Evaluate retrieval, semantic compiler, or E2E answers")
     sp.add_argument("--mode", choices=["retrieval", "semantic", "e2e"], default="retrieval")
-    sp.add_argument("--llm", choices=["groq", "opencode"])
+    sp.add_argument("--llm", choices=["groq", "opencode", "fake"])
     sp.add_argument("--limit", type=int)
     sp.add_argument("--yes", action="store_true")
-    sp.set_defaults(func=lambda _a: _todo("Milestone 5"))
+    sp.add_argument("--offline", action="store_true", help="E2E with deterministic fake LLM")
+    sp.add_argument("--k", type=int)
+    sp.add_argument("--delay", type=float, help="Seconds between live e2e questions (default 6.2)")
+    sp.add_argument("--out", help="Write full JSON report to this path")
+    sp.add_argument("--json", action="store_true", help="Print full JSON report to stdout")
+    sp.set_defaults(func=cmd_eval)
 
     return p
 
