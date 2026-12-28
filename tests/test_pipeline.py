@@ -110,6 +110,52 @@ def test_router_repairs_invalid_semantic_query_once(pipe):
     assert "VALIDATION ERROR" in llm.calls[1]
 
 
+def test_router_accepts_json_encoded_semantic_query(pipe):
+    p, llm = pipe
+    original = FakeLLM.generate
+
+    def stringified(prompt, **kwargs):
+        resp = original(llm, prompt, **kwargs)
+        if "SEMANTIC CATALOG" in prompt:
+            obj = json.loads(resp.text)
+            if isinstance(obj.get("semantic_query"), dict):
+                obj["semantic_query"] = json.dumps(obj["semantic_query"])
+                return llm_mod.LLMResponse(
+                    text=json.dumps(obj), backend="fake", model=llm.model,
+                    tokens=llm.tokens,
+                )
+        return resp
+
+    llm.generate = stringified
+    llm.route = "dwh"
+    answer = p.ask("Total revenue?", source="dwh")
+    assert "[Data 1]" in answer.text
+    assert p.last_trace.repair_count == 0
+    assert isinstance(answer.semantic_query, dict)
+
+
+def test_router_repair_prompt_includes_rejected_output_tail(pipe):
+    p, llm = pipe
+    original = FakeLLM.generate
+
+    def broken_then_ok(prompt, **kwargs):
+        if "SEMANTIC CATALOG" in prompt and "VALIDATION ERROR" not in prompt:
+            return llm_mod.LLMResponse(
+                text='{"route":"dwh","reason":"truncated mid',
+                backend="fake", model=llm.model, tokens=llm.tokens,
+            )
+        return original(llm, prompt, **kwargs)
+
+    llm.generate = broken_then_ok
+    llm.route = "dwh"
+    answer = p.ask("Total revenue?", source="dwh")
+    assert "[Data 1]" in answer.text
+    assert p.last_trace.repair_count == 1
+    assert len(llm.calls) == 2  # repair router + synthesis
+    assert "REJECTED OUTPUT" in llm.calls[0]
+    assert "truncated mid" in llm.calls[0]
+
+
 def test_router_fails_after_one_repair(pipe):
     p, llm = pipe
     llm.repair_first = False
@@ -117,6 +163,19 @@ def test_router_fails_after_one_repair(pipe):
     with pytest.raises(RouterError, match="after 1 repair"):
         p.ask("Total revenue?", source="dwh")
     assert p.last_trace.stages["semantic_query"].startswith("failed:")
+
+
+def test_answer_citations_normalized_to_ascii(pipe):
+    from rag.prompts import normalize_citations
+
+    assert normalize_citations("value【Data 1】 and 【Doc 2】 [Doc 3]") == (
+        "value[Data 1] and [Doc 2] [Doc 3]"
+    )
+    p, llm = pipe
+    llm.route = "dwh"
+    llm.answer_text = "Total is 42【Data 1】"
+    answer = p.ask("Total revenue?", source="dwh")
+    assert answer.text == "Total is 42[Data 1]"
 
 
 def test_refusal_when_no_evidence(tmp_settings, built_dwh):

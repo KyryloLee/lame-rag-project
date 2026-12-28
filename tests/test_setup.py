@@ -32,7 +32,8 @@ def test_cli_parser_has_all_commands():
 def test_doctor_runs_without_api_key(tmp_path, capsys, monkeypatch):
     from rag.cli import cmd_doctor
 
-    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    # Empty env var wins over a real key in the developer's local .env (override=False).
+    monkeypatch.setenv("GROQ_API_KEY", "")
     args = build_parser().parse_args(["doctor"])
     assert cmd_doctor(args) == 0
     out = capsys.readouterr().out

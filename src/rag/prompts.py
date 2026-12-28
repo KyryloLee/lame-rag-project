@@ -74,7 +74,8 @@ def answer_prompt(question: str, *, semantic_query: dict[str, Any] | None = None
         "If the evidence is insufficient, reply with EXACTLY this sentence and nothing else:",
         f'"{REFUSAL}"',
         "",
-        "Citations: use [Data 1] for the DWH result table and [Doc N] for document chunks. "
+        "Citations: use [Data 1] for the DWH result table and [Doc N] for document chunks, "
+        "with plain ASCII square brackets (never full-width 【】 brackets). "
         "Use the exact [Doc N] numbers from the context. Keep the answer concise (2-5 sentences) "
         "and include the numbers and codes verbatim from the data.",
     ]
@@ -108,6 +109,15 @@ def answer_prompt(question: str, *, semantic_query: dict[str, Any] | None = None
 
     blocks += ["", f"USER QUESTION: {question}", "ANSWER:"]
     return "\n".join(blocks)
+
+
+def normalize_citations(text: str) -> str:
+    """Normalize full-width citation brackets emitted by some models to ASCII [Data N]/[Doc N]."""
+    return re.sub(
+        r"[【\[]\s*(Data|Doc)\s+(\d+)\s*[】\]]",
+        lambda m: f"[{m.group(1)} {m.group(2)}]",
+        text,
+    )
 
 
 def parse_json_object(text: str) -> dict[str, Any]:

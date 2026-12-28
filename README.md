@@ -32,7 +32,7 @@ uv run rag ask "How many OVERHEAT claims were filed for XR-4 and what does EB-07
 
 | Backend | Model (default) | Requirements | Limits / notes |
 |---|---|---|---|
-| `groq` (default) | `openai/gpt-oss-20b` | Free key from console.groq.com in `.env` as `GROQ_API_KEY` | 10 RPM / 100 RPD / 8K TPM; 429 handled with clear retry hints |
+| `groq` (default) | `openai/gpt-oss-20b` | Free key from console.groq.com in `.env` as `GROQ_API_KEY` | 10 RPM / 100 RPD / 8K TPM; 429 handled with clear retry hints; `GROQ_REASONING_EFFORT=low` keeps hidden reasoning from truncating JSON |
 | `opencode` | `deepseek-v4.1-flash-free` | Signed-in local OpenCode desktop app (`opencode-cli api post /api/experimental/generate/text`) | Zero retention; free models are temporary/experimental and share a free quota |
 
 Copy `.env.example` to `.env` and set `GROQ_API_KEY`, or select the OpenCode adapter:
@@ -161,7 +161,7 @@ with per-route accuracy, check counts, per-stage status, and a `stage_failures` 
 (`route`, `semantic_query`, `dwh_execute`, `rag_retrieve`, `answer`, `exception`).
 
 ```bash
-uv run pytest -q                              # 63 offline tests
+uv run pytest -q                              # 68 offline tests
 uv run rag eval --mode retrieval               # recall@k + canary-in-context, 0 LLM
 uv run rag eval --mode semantic                # gold SQL vs reference SQL + safety, 0 LLM
 uv run rag eval --mode e2e --offline           # full pipeline, deterministic fake LLM
@@ -172,7 +172,7 @@ uv run rag eval --mode e2e --llm groq --yes    # live LLM (paced 6.2 s/question)
 
 | Experiment | Score | Details |
 |---|---|---|
-| `pytest -q` | 63/63 passed | Unit, golden SQL, injection, adapter, pipeline, eval gates |
+| `pytest -q` | 68/68 passed | Unit, golden SQL, injection, adapter, pipeline, eval gates |
 | `eval --mode retrieval -k 4` | 20/20 passed | `any_doc_hit` 20/20, `canary_in_context` 20/20, full `doc_recall` 18/20 |
 | `eval --mode retrieval -k 6` / `-k 8` | 20/20 passed | `doc_recall` 19/20 |
 | `eval --mode retrieval -k 10` | 20/20 passed | `doc_recall` 20/20 |

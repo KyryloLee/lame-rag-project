@@ -70,8 +70,11 @@ def catalog_spec(registry: ModelRegistry, allowed_values: dict[str, list[str]] |
             vals = f"; values: {', '.join(allowed_values[name][:15])}" if name in allowed_values else ""
             lines.append(f"  - {name} [{scope}]{vals}")
     lines.append(f"FILTER OPS: {', '.join(ALLOWED_OPS)}; filters apply to dimensions only.")
-    lines.append("time_range: {start: 'YYYY-MM-DD', end: 'YYYY-MM-DD'} (inclusive).")
+    lines.append("time_range: {start: 'YYYY-MM-DD', end: 'YYYY-MM-DD'} (inclusive); "
+                 "omit it unless the user asks for a specific date range.")
     lines.append("period requires time_grain in [day, week, month, quarter, year].")
+    lines.append("Only set time_grain when 'period' is in dimensions; "
+                 "never set time_grain without 'period'.")
     lines.append("Do NOT write SQL. Output one JSON object:")
     lines.append('{"metrics":["revenue"],"dimensions":["region","period"],"time_grain":"month",'
                  '"time_range":{"start":"2025-07-01","end":"2026-06-30"},'

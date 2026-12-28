@@ -78,6 +78,11 @@ class GroqClient:
             "temperature": temperature,
             "max_completion_tokens": max_tokens,
         }
+        effort = (self.settings.groq_reasoning_effort or "").strip().lower()
+        if "gpt-oss" in self.model.lower() and effort in ("low", "medium", "high"):
+            # Default "medium" reasoning can consume nearly all completion tokens on
+            # Groq's free tier, truncating the JSON response mid-string.
+            body["reasoning_effort"] = effort
         try:
             if self._transport is not None:
                 with httpx.Client(transport=self._transport, timeout=90.0) as client:
@@ -109,12 +114,24 @@ class GroqClient:
 
         data = resp.json()
         try:
-            text = data["choices"][0]["message"]["content"] or ""
+            choice = data["choices"][0]
+            text = choice["message"]["content"] or ""
         except (KeyError, IndexError, TypeError) as exc:
             raise LLMError(f"Unexpected Groq response shape: {str(data)[:300]}",
                            backend="groq") from exc
+        tokens = _usage_from_openai(data)
+        if choice.get("finish_reason") == "length":
+            reasoning = int(
+                (data.get("usage") or {}).get("completion_tokens_details", {}).get("reasoning_tokens", 0)
+            )
+            raise LLMError(
+                f"Groq output truncated at max_completion_tokens={max_tokens} "
+                f"(reasoning_tokens={reasoning}); lower GROQ_REASONING_EFFORT "
+                "or raise the token budget.",
+                backend="groq", retryable=True,
+            )
         return LLMResponse(text=text.strip(), backend="groq", model=self.model,
-                           tokens=_usage_from_openai(data))
+                           tokens=tokens)
 
 
 def _find_cli_path(settings: Settings) -> str:

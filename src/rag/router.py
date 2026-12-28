@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -52,7 +53,7 @@ class Router:
             prompt = router_prompt(question, self.registry, self.allowed_values,
                                    source=source, repair_error=repair_error)
             try:
-                resp = self.llm.generate(prompt, max_tokens=700, temperature=0.1)
+                resp = self.llm.generate(prompt, max_tokens=1000, temperature=0.1)
             except LLMError as exc:
                 stages["route"] = f"failed: {exc}"
                 raise RouterError(f"Routing failed: {exc}") from exc
@@ -69,6 +70,14 @@ class Router:
                     raise SemanticValidationError(f"Invalid route '{route}'")
                 sq = obj.get("semantic_query")
                 if route in ("dwh", "hybrid"):
+                    # Some models emit the nested object as a JSON-encoded string.
+                    if isinstance(sq, str):
+                        try:
+                            sq = json.loads(sq)
+                        except ValueError as exc:
+                            raise SemanticValidationError(
+                                f"semantic_query string is not valid JSON: {exc}"
+                            ) from exc
                     if not isinstance(sq, dict):
                         raise SemanticValidationError(
                             "semantic_query is required as a JSON object for dwh/hybrid routes"
@@ -90,7 +99,8 @@ class Router:
                 stages["semantic_query"] = "failed" if source in ("dwh", "hybrid", "auto") else "not_needed"
                 if attempt == 0:
                     repair_count = 1
-                    repair_error = str(exc)
+                    tail = resp.text[-400:].strip()
+                    repair_error = f"{exc}\nREJECTED OUTPUT (tail): {tail}" if tail else str(exc)
                     continue
                 stages["semantic_query"] = f"failed: {exc}"
                 raise RouterError(

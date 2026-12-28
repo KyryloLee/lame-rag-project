@@ -7,7 +7,7 @@ from typing import Any
 
 from rag.config import Settings
 from rag.llm import LLMClient, LLMError, build_llm_client
-from rag.prompts import REFUSAL, answer_prompt
+from rag.prompts import REFUSAL, answer_prompt, normalize_citations
 from rag.rag import RAGIndex
 from rag.router import Router, RouterError, enrich_rag_query
 from rag.semantic.catalog_prompt import distinct_values
@@ -151,7 +151,7 @@ class Pipeline:
             trace.tokens[key] = trace.tokens.get(key, 0) + val
 
         return Answer(
-            text=resp.text,
+            text=normalize_citations(resp.text),
             route=routed.plan.route,
             sources=sources,
             sql=trace.dwh_result.sql if trace.dwh_result else "",

@@ -17,6 +17,7 @@ class Settings:
     llm_backend: str = "groq"
     groq_api_key: str = ""
     groq_model: str = "openai/gpt-oss-20b"
+    groq_reasoning_effort: str = "low"
     llm_fallback: str = ""
     opencode_model: str = "deepseek-v4.1-flash-free"
     opencode_cli_path: str = ""
@@ -48,6 +49,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         llm_backend=env("LLM_BACKEND", "groq").strip().lower(),
         groq_api_key=env("GROQ_API_KEY").strip(),
         groq_model=env("GROQ_MODEL", "openai/gpt-oss-20b").strip(),
+        groq_reasoning_effort=env("GROQ_REASONING_EFFORT", "low").strip().lower(),
         llm_fallback=env("LLM_FALLBACK").strip().lower(),
         opencode_model=env("OPENCODE_MODEL", "deepseek-v4.1-flash-free").strip(),
         opencode_cli_path=env("OPENCODE_CLI_PATH").strip(),

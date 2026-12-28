@@ -45,6 +45,38 @@ def test_groq_client_success_and_tokens(tmp_settings):
     assert seen["body"]["model"] == "openai/gpt-oss-20b"
     assert seen["body"]["max_completion_tokens"] == 12
     assert seen["body"]["temperature"] == 0.1
+    assert seen["body"]["reasoning_effort"] == "low"
+
+
+def test_groq_reasoning_effort_only_for_oss_models():
+    s = Settings(groq_api_key="test-key", groq_model="llama-3.3-70b-versatile")
+    seen: dict = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen["body"] = json.loads(req.content)
+        return httpx.Response(200, json=_groq_payload("OK"))
+
+    GroqClient(s, transport=httpx.MockTransport(handler)).generate("Say OK")
+    assert "reasoning_effort" not in seen["body"]
+
+
+def test_groq_truncated_output_raises_retryable_error():
+    s = Settings(groq_api_key="test-key")
+    truncated = {
+        "choices": [{"message": {"content": '{"route":"dwh","reason":"cut'},
+                     "finish_reason": "length"}],
+        "usage": {
+            "prompt_tokens": 900, "completion_tokens": 700, "total_tokens": 1600,
+            "completion_tokens_details": {"reasoning_tokens": 662},
+        },
+    }
+    client = GroqClient(s, transport=httpx.MockTransport(
+        lambda req: httpx.Response(200, json=truncated)
+    ))
+    with pytest.raises(LLMError, match="truncated") as ei:
+        client.generate("hi")
+    assert ei.value.retryable
+    assert "reasoning_tokens=662" in str(ei.value)
 
 
 def test_groq_client_rate_limit_and_auth_error():
