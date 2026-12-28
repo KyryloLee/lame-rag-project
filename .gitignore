@@ -1,0 +1,26 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Secrets (never commit real keys or local service credentials)
+.env
+.env.local
+*.pem
+
+# Generated / local data
+data/seed/
+data/raw/
+data/lake/
+data/lake.new*/
+data/lake.old*/
+data/.staging_*/
+data/dwh_catalog.duckdb
+data/index/
+eval/results/
+
+# OS
+.DS_Store
