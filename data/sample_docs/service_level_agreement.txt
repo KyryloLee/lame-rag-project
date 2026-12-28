@@ -1,0 +1,13 @@
+Northstar Robotics — Customer Service Level Agreement
+
+Severity 1 safety issues, including active thermal recalls such as EB-07, receive
+a same-day response and a free replacement path. Northstar notifies affected
+owners using the registration contact on file.
+
+Severity 2 functional failures receive next-business-day triage and a target
+resolution of 7 calendar days. Severity 3 cosmetic or advisory issues receive a
+response within 3 business days.
+
+Enterprise accounts under WP-IND-2024 receive a 48-hour on-site response target
+in EMEA and North America. Resolution days are measured from claim_date to the
+date the repaired or replacement unit is returned to service.

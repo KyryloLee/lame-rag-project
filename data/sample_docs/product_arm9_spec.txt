@@ -1,0 +1,13 @@
+Northstar Robotics — Product Specification: ARM-9 Industrial Arm
+Model code ARM-9, category industrial_arm, launched 1 June 2024, list price 4200 USD.
+
+Six-axis articulated arm with 9 kg payload, 1.35 m reach, and repeatability of
+plus or minus 0.05 mm. Harmonic drive gearboxes are lubricated for 20,000 hours
+at rated duty. Integrated force torque sensing supports compliant assembly tasks.
+
+Controller requires a 24 V DC supply and an Ethernet fieldbus connection. Safe
+operation requires the safety interlock loop to be closed during motion.
+
+Covered by industrial warranty WP-IND-2024 with 36-month parts and labor,
+48-hour on-site response in EMEA and North America, and scheduled calibration at
+months 12 and 24. Common failure codes are MOTOR_ERR and SENSOR_CAL.

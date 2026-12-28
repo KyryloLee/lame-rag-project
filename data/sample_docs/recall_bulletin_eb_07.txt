@@ -1,0 +1,20 @@
+Northstar Robotics — Safety Recall Bulletin EB-07
+Issued 12 December 2025. Status: active. Affected product: Northstar XR-4 Home Robot.
+
+Affected population: XR-4 units shipped from manufacturing batch B2025-14 during
+September through November 2025. A supplier change to the thermal interface pad
+reduced heat transfer around the compute module, producing OVERHEAT failures under
+sustained navigation loads.
+
+Remedy: Northstar will replace the thermal interface pad and update the thermal
+control firmware free of charge. The replacement uses the original specified pad
+material and restores the 7.4 N·m mounting torque on the compute heatsink.
+
+Warranty extension: for affected XR-4 units in batch B2025-14, the standard
+24-month consumer term is extended from 14 → 20 months on the compute and motor
+drive assemblies, beginning at the date of the remedy service. Owners do not need
+to prove timely registration to receive the EB-07 remedy.
+
+Customer guidance: stop using the unit if the chassis becomes unusually warm or
+emits the three-tone thermal warning, then contact support with the serial number
+and batch code. Replacement turnaround is targeted at 10 business days.

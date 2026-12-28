@@ -1,0 +1,21 @@
+Northstar Robotics — Field Service Analysis: OVERHEAT Failure Mode
+Prepared by Reliability Engineering, Q1 2026.
+
+The OVERHEAT failure code is raised when the compute module temperature exceeds
+92 degrees Celsius for more than 180 seconds or when the thermal throttling loop
+fails to recover. Analysis of returned XR-4 units shows two distinct mechanisms.
+
+Mechanism A is confined to batch B2025-14 and recall bulletin EB-07: a lower
+conductivity thermal pad causes elevated junction temperatures after roughly
+400 operating hours. Mean repair cost for this mechanism is higher because the
+compute heatsink must be removed and re-torqued.
+
+Mechanism B is age-related dust accumulation on the intake filter across the wider
+fleet. In the legacy pre-2025 pilot fleet, the median time to first thermal event
+was 26 months, which informed the 24-month consumer coverage window of
+WP-HOME-2025.
+
+Recommended diagnostics: confirm the batch code, inspect the filter, verify fan
+speed telemetry, and re-check heatsink mounting torque before replacing the
+compute board. Technicians should record the failure code and resolution days in
+the claims ledger so the warranty claim rate can be monitored by product and month.

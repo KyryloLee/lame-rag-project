@@ -1,0 +1,13 @@
+Northstar Robotics — Regional and Channel Operations
+
+Northstar sells through three channels: online, distributor, and direct.
+Customers are grouped into four regions: North America, EMEA, APAC, and LATAM,
+and into three segments: consumer, smb, and enterprise.
+
+Online orders dominate consumer volume, while distributor and direct channels
+carry most industrial arm volume. Enterprise accounts are usually served direct
+with region-specific on-site service terms described in the service level
+agreement.
+
+Regional operations teams review claim_count and warranty_claim_rate by region
+and month, and compare the share of eligible registration orders across channels.

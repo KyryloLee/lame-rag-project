@@ -1,0 +1,15 @@
+Northstar Robotics — XR-4 Installation and Commissioning Guide
+
+Unpack the robot, dock, and power adapter. Place the dock against a wall with
+clear space to the left and right, then connect the dock to a grounded outlet.
+
+Before first launch, inspect the compute heatsink fasteners. The factory torque
+specification is 7.4 N·m; a loose fastener can appear as an OVERHEAT failure
+under load. Do not exceed 8.0 N·m, which may strip the aluminum insert.
+
+Register the unit in the Northstar owner portal within 30 days of the order date.
+Enter the batch code printed on the underside label; units from batch B2025-14
+display an EB-07 service notice automatically.
+
+Run the 20-minute baseline mapping cycle and confirm that the dust filter is
+seated. Keep the intake clear of rugs and curtains.

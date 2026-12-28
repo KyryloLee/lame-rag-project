@@ -1,0 +1,13 @@
+Northstar Robotics — Supplier Quality Audit, Q3 2025
+
+The Austin assembly line qualified a second-source vendor for the thermal
+interface pad used in XR-4 compute modules. Lot PAD-2508-A passed incoming
+visual and thickness checks but exhibited lower thermal conductivity under
+sustained load.
+
+The audit recommended a 90-day enhanced monitoring window for XR-4 production.
+That monitoring flagged the elevated OVERHEAT claim rate for batch B2025-14 in
+November 2025, leading to recall bulletin EB-07 on 12 December 2025.
+
+Corrective actions: reinstate the original pad specification, add a thermal
+cycling lot test, and record pad lot identifiers against batch codes.

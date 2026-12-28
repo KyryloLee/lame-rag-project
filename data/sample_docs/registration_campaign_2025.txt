@@ -1,0 +1,15 @@
+Northstar Robotics — Warranty Registration Campaign, Autumn 2025
+
+During the autumn 2025 launch push, a share of XR-4 buyers registered their units
+more than 30 days after the order date. Under WP-HOME-2025 those orders are not
+counted as eligible registration orders and carry standard proof-of-purchase
+requirements at claim time.
+
+The campaign team compared eligible registration orders against later OVERHEAT
+claims to estimate the effect of late registration on service cost. The analysis
+found that late-registered units had similar failure rates but longer resolution
+times because support had to verify purchase records manually.
+
+Recall bulletin EB-07 overrides the registration deadline for affected batch
+B2025-14 units, so owners of those units receive the remedy regardless of when
+they registered.

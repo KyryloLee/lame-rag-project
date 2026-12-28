@@ -1,0 +1,10 @@
+Northstar Robotics — Support Agent Playbook
+
+Step 1: collect the product_id, order_id, batch_code, and claim failure code.
+Step 2: check whether the order falls under WP-HOME-2025 or WP-IND-2024 and
+whether warranty_registered_at is within 30 days of order_date.
+Step 3: if the product is XR-4 and batch_code is B2025-14, apply recall
+bulletin EB-07 immediately; do not bill the customer or require registration.
+Step 4: for OVERHEAT on other batches, send the filter inspection and heatsink
+torque checklist before dispatching a technician.
+Step 5: log the repair_cost and resolution_days when the case closes.

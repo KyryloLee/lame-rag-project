@@ -1,0 +1,24 @@
+Northstar Robotics — Consumer Warranty Policy WP-HOME-2025
+Effective 1 January 2025. Applies to XR-4, XR-4-Pro, VB-2, DX-100, CH-30,
+SENSOR-K2, FILTER-F5, and GRIP-G1.
+
+Coverage: 24 months from the original purchase date on parts and labor for defects
+in materials and workmanship. The battery pack is covered for 18 months. Accessories
+carry a 12-month limit.
+
+Registration requirement: owners must register their product within 30 days of the
+order date to keep full coverage. Registration submitted after day 30 converts the
+claim to out-of-warranty billing unless a published recall bulletin says otherwise.
+Orders in the orders table with warranty_registered_at within 30 days of order_date
+count as eligible registrations.
+
+Exclusions: accidental damage, liquid immersion, unauthorized disassembly, use of
+third-party chargers, and cosmetic wear. Normal consumable wear on filters and
+brushes is not a defect.
+
+Transferability: coverage transfers to a second owner if the original registration
+record is updated and the unit passes a remote diagnostic check.
+
+Remedies: repair, replacement with a refurbished unit, or refund of the net purchase
+price at Northstar's discretion. See the recall bulletin EB-07 for specific thermal
+remedies on affected XR-4 units.

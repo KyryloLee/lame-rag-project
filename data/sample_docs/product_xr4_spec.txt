@@ -1,0 +1,15 @@
+Northstar Robotics — Product Specification: XR-4 Home Robot
+Model code XR-4, category home_robot, launched 15 January 2025, list price 899 USD.
+
+Dimensions 34 x 34 x 48 cm, mass 11.2 kg. Navigation uses a 2D lidar, three
+depth cameras, and an inertial suite. The compute module uses a fan-cooled heatsink
+mounted at 7.4 N·m of torque.
+
+Battery runtime is 150 minutes in standard cleaning mode and 95 minutes in heavy
+navigation mode. Charging dock DX-100 or CH-30 is included in the retail box.
+
+Operating range: 10 to 35 degrees Celsius ambient, 20 to 80 percent relative
+humidity. Maintain at least 15 cm of clearance on all sides during operation.
+
+Standard warranty policy is WP-HOME-2025. Recall bulletin EB-07 applies only to
+units from batch B2025-14. Consumables include FILTER-F5 and SENSOR-K2 parts.

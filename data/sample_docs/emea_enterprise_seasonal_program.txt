@@ -1,0 +1,13 @@
+Northstar Robotics — EMEA Enterprise Seasonal Procurement Program
+
+In November and December 2025, Northstar ran a capital-budget procurement program
+for enterprise customers in EMEA. The program bundled ARM-6, ARM-9, ARM-12, and
+CAL-KIT orders with extended on-site commissioning and prioritized spare parts.
+
+This program explains the November-December 2025 concentration of industrial arm
+revenue in the EMEA enterprise segment. Orders were primarily placed through the
+direct and distributor channels, in quantities of four to eight units per order.
+
+Because the orders are standard completed sales, they are included in revenue,
+units_sold, and gross_margin_pct in the sales marts. The on-site commissioning
+cost is booked separately and does not reduce product net_revenue.

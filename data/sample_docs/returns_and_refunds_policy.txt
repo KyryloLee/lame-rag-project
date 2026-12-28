@@ -1,0 +1,12 @@
+Northstar Robotics — Order Status and Returns Policy
+
+Orders in the sales ledger are marked completed, returned, or cancelled. Revenue
+and units_sold count completed orders only; returned and cancelled orders are
+excluded from net_revenue.
+
+A buyer has 30 days from delivery to request a return of an unopened unit.
+Opened units with an EB-07 safety notice are handled as a recall remedy rather
+than a standard return, and shipping is prepaid by Northstar.
+
+Refunds use the net_revenue amount recorded on the original order, including any
+discount applied at checkout.

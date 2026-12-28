@@ -1,0 +1,21 @@
+Northstar Robotics — Industrial Warranty Policy WP-IND-2024
+Effective 1 July 2024. Applies to ARM-6, ARM-9, ARM-12, and CAL-KIT.
+
+Coverage: 36 months from original invoice date on parts, labor, and on-site field
+service. Motion controllers and harmonic drives are covered for 24 months.
+
+On-site response: enterprise customers receive a 48-hour on-site response target
+in EMEA and North America, and 72 hours in APAC and LATAM, subject to the service
+level agreement. Preventive calibration is included at months 12 and 24.
+
+Registration: industrial units must be commissioned by an authorized integrator,
+and the commissioning record serves as the warranty registration timestamp. Units
+commissioned more than 30 days after delivery require a manual inspection before
+coverage is activated.
+
+Exclusions: operation outside the rated duty cycle, unauthorized payload
+modifications, missing safety interlocks, and operation above the ambient
+temperature ceiling stated in the product specification.
+
+Claims are logged with a failure code such as MOTOR_ERR, SENSOR_CAL, or OVERHEAT
+and tracked in the warranty claims ledger.

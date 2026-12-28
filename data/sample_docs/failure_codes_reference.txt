@@ -1,0 +1,19 @@
+Northstar Robotics — Warranty Failure Code Reference
+
+OVERHEAT: compute or motor drive temperature exceeded the safe threshold. For
+XR-4 batch B2025-14, cross-check recall bulletin EB-07 before authorizing repair.
+
+BAT_DEGRADE: battery capacity below 80 percent of rated capacity within the
+battery coverage window of WP-HOME-2025.
+
+SENSOR_CAL: lidar, depth camera, or force sensor failed calibration tolerance;
+common on ARM-9 after heavy duty cycles.
+
+MOTOR_ERR: joint motor overcurrent, encoder fault, or harmonic drive binding;
+common on industrial arms under WP-IND-2024.
+
+CONNECTIVITY: wireless or fieldbus dropouts caused by interference or a faulty
+module; lowest average repair cost of the five codes.
+
+Every claim in the warranty claims fact table carries one of these codes plus a
+repair_cost and resolution_days value.

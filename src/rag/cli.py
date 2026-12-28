@@ -8,6 +8,7 @@ import io
 import json
 import sys
 from importlib import import_module
+from pathlib import Path
 
 from rag import __version__
 from rag.config import load_settings
@@ -225,6 +226,90 @@ def cmd_semantic_query(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ingest(args: argparse.Namespace) -> int:
+    from rag.chunking import chunk_text
+    from rag.loaders import extract_text
+    from rag.rag import RAGIndex, _source_label
+    from rag.store import VectorStore
+
+    s = load_settings()
+    paths = [Path(args.path)]
+    if args.dry_run:
+        from rag.loaders import UnsupportedFileError
+
+        total = 0
+        files = 0
+        ignored: list[str] = []
+        for p in paths:
+            if p.is_file() and p.suffix.lower() != ".txt":
+                raise UnsupportedFileError(f"Only .txt files are supported: {p}")
+            if not p.exists():
+                raise FileNotFoundError(p)
+            targets = [p] if p.is_file() else sorted(p.rglob("*"))
+            for f in targets:
+                if not f.is_file():
+                    continue
+                if f.suffix.lower() != ".txt":
+                    ignored.append(str(f))
+                    continue
+                n = len(chunk_text(extract_text(f), s.chunk_size, s.chunk_overlap))
+                print(f"  {_source_label(f)}: {n} chunks (dry-run)")
+                total += n
+                files += 1
+        if args.strict and ignored:
+            raise UnsupportedFileError(
+                f"Found {len(ignored)} non-.txt file(s) with --strict: {ignored[:5]}"
+            )
+        print(f"Dry run: {files} .txt files -> {total} chunks (0 embeddings)")
+        if ignored:
+            print(f"Skipped {len(ignored)} non-.txt file(s) (only .txt supported).")
+        return 0
+
+    index = RAGIndex(s, store=VectorStore(s.path(s.rag_db_path)))
+    report = index.ingest_paths(paths, dry_run=False, strict=args.strict, rebuild=args.rebuild)
+    for r in report["files"]:
+        status = "skip" if r.skipped else ("replace" if r.old_chunks else "new")
+        print(f"  {Path(r.source).name}: {r.chunks} chunks ({status})")
+    print(f"Ingested {report['updated']} file(s), skipped {report['skipped']}, "
+          f"{report['total_chunks']} chunks total")
+    if report["ignored"]:
+        print(f"Skipped {len(report['ignored'])} non-.txt file(s) (only .txt supported).")
+    return 0
+
+
+def cmd_ingest_text(args: argparse.Namespace) -> int:
+    from rag.rag import RAGIndex
+
+    text = sys.stdin.read() if args.text == "-" else args.text
+    index = RAGIndex(load_settings())
+    stats = index.ingest_text(text, args.source, file_type="text")
+    print(f"[{args.source}] {'skipped' if stats.skipped else 'ingested'} "
+          f"({stats.chunks} chunks)")
+    return 0
+
+
+def cmd_search(args: argparse.Namespace) -> int:
+    from rag.rag import RAGIndex
+
+    index = RAGIndex(load_settings())
+    hits = index.retrieve(args.query, args.k)
+    if args.json:
+        print(json.dumps(
+            [{"source": h.source, "chunk_index": h.chunk_index, "score": round(h.score, 4), "text": h.text}
+             for h in hits],
+            indent=2,
+        ))
+        return 0
+    if not hits:
+        print("(no chunks in index; run `rag ingest data/sample_docs`)")
+        return 0
+    for i, h in enumerate(hits, 1):
+        print(f"[{i}] {Path(h.source).name} (chunk #{h.chunk_index}) score={h.score:.4f}")
+        preview = h.text[:320].replace("\n", " ")
+        print(f"    {preview}{'...' if len(h.text) > 320 else ''}")
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     s = load_settings()
     print(f"Northstar {__version__}")
@@ -311,18 +396,18 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--rebuild", action="store_true")
     sp.add_argument("--dry-run", action="store_true")
     sp.add_argument("--strict", action="store_true")
-    sp.set_defaults(func=lambda _a: _todo("Milestone 3"))
+    sp.set_defaults(func=cmd_ingest)
 
     sp = sub.add_parser("ingest-text", help="Ingest a raw text string into the RAG index")
     sp.add_argument("--source", required=True)
     sp.add_argument("--text", required=True, help="Text string, or '-' to read from stdin")
-    sp.set_defaults(func=lambda _a: _todo("Milestone 3"))
+    sp.set_defaults(func=cmd_ingest_text)
 
     sp = sub.add_parser("search", help="Retrieve top-k chunks (no LLM calls)")
     sp.add_argument("query")
     sp.add_argument("--k", type=int)
     sp.add_argument("--json", action="store_true")
-    sp.set_defaults(func=lambda _a: _todo("Milestone 3"))
+    sp.set_defaults(func=cmd_search)
 
     sp = sub.add_parser("ask", help="Answer a question using the DWH, RAG, or both")
     sp.add_argument("question")

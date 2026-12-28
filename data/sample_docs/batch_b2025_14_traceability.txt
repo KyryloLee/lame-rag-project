@@ -1,0 +1,15 @@
+Northstar Robotics — Manufacturing Batch Traceability: B2025-14
+Batch code B2025-14 is assigned to XR-4 units assembled at the Austin line between
+1 September 2025 and 30 November 2025.
+
+The batch used thermal interface pad lot PAD-2508-A from a newly qualified
+supplier. Incoming inspection passed the lot against the legacy conductivity
+specification, but the lot behaved differently under sustained thermal cycling.
+Lot PAD-2508-A was quarantined on 5 December 2025 and is no longer in production.
+
+Serial numbers for B2025-14 fall in the range XR4-25-090001 through XR4-25-114800,
+though not every serial in that span belongs to the affected batch. Always confirm
+the batch_code column on the order record before applying recall bulletin EB-07.
+
+The replacement program tracks repair costs per claim and reports units shipped
+from the batch against OVERHEAT claims in the monthly reliability review.
