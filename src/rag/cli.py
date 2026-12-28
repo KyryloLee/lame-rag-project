@@ -439,7 +439,7 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     if args.ping_llm:
         try:
             client = build_llm_client(s)
-            resp = client.generate("Reply with the single word OK.", max_tokens=12)
+            resp = client.generate("Reply with the single word OK.", max_tokens=128)
             print(f"  ping LLM:          OK ({resp.backend} / {resp.model}): {resp.text[:60]}")
         except LLMError as exc:
             print(f"  ping LLM:          FAILED ({exc})")

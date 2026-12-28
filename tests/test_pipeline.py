@@ -220,3 +220,21 @@ def test_ask_models_and_doctor_ping_cli(tmp_settings, built_dwh, fake_index,
 
     assert main(["doctor", "--ping-llm"]) == 0
     assert "ping LLM:          OK" in capsys.readouterr().out
+
+
+def test_doctor_ping_uses_sufficient_token_budget(tmp_settings, monkeypatch):
+    from rag.llm import LLMResponse
+    seen: dict = {}
+
+    class PingLLM:
+        backend = "groq"
+        model = "openai/gpt-oss-20b"
+
+        def generate(self, prompt, *, max_tokens=800, temperature=0.1):
+            seen["max_tokens"] = max_tokens
+            return LLMResponse("OK", backend=self.backend, model=self.model)
+
+    monkeypatch.setattr(cli_mod, "load_settings", lambda: tmp_settings)
+    monkeypatch.setattr(llm_mod, "build_llm_client", lambda _s: PingLLM())
+    assert main(["doctor", "--ping-llm"]) == 0
+    assert seen["max_tokens"] >= 128
