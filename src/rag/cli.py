@@ -310,7 +310,74 @@ def cmd_search(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_ask(args: argparse.Namespace) -> int:
+    from rag.llm import LLMError
+    from rag.pipeline import Pipeline
+    from rag.router import RouterError
+
+    pipeline = Pipeline(load_settings(), llm_backend=args.llm, llm_model=args.model)
+    try:
+        answer = pipeline.ask(
+            args.question, source=args.source, k=args.k,
+        )
+    except (RouterError, LLMError) as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        if pipeline.last_trace.stages:
+            print("Stages: " + " | ".join(
+                f"{k}={v}" for k, v in pipeline.last_trace.stages.items()
+            ), file=sys.stderr)
+        return 1
+
+    trace = pipeline.last_trace
+    if args.json:
+        print(json.dumps({
+            "answer": answer.text,
+            "route": answer.route,
+            "sources": answer.sources,
+            "sql": answer.sql,
+            "semantic_query": answer.semantic_query,
+            "tokens": answer.tokens,
+            "llm_backend": answer.llm_backend,
+            "trace": trace.to_dict(),
+        }, indent=2, default=str))
+        return 0
+
+    print(answer.text)
+    if answer.sources:
+        print("\nSources:")
+        for s in answer.sources:
+            print(f"  {s}")
+    if args.show_sql and answer.sql:
+        print(f"\n-- SQL (build {trace.dwh_result.build_id if trace.dwh_result else ''})")
+        print(answer.sql)
+    if args.show_context:
+        if trace.rag_query:
+            print(f"\n-- RAG query: {trace.rag_query}")
+        if trace.reason:
+            print(f"-- Route reason: {trace.reason}")
+    status = (f"route={answer.route} llm={answer.llm_backend} "
+              f"tokens={answer.tokens.get('total', 0)}")
+    if trace.dwh_result:
+        status += f" build={trace.dwh_result.build_id}"
+    print(status, file=sys.stderr)
+    return 0
+
+
+def cmd_models(args: argparse.Namespace) -> int:
+    from rag.llm import describe_models
+
+    info = describe_models(load_settings())
+    print(f"Default backend: {info['default_backend']}  fallback: {info['fallback']}")
+    _print_rows(
+        ["backend", "model", "ready", "note"],
+        [(b["name"], b["model"], b["ready"], b["note"]) for b in info["backends"]],
+    )
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
+    from rag.llm import LLMError, build_llm_client
+
     s = load_settings()
     print(f"Northstar {__version__}")
     print(f"  project root:      {s.path('.')}")
@@ -327,6 +394,14 @@ def cmd_doctor(args: argparse.Namespace) -> int:
             print(f"  import {mod:<10} OK")
         except ImportError as exc:
             print(f"  import {mod:<10} MISSING ({exc})")
+            return 1
+    if args.ping_llm:
+        try:
+            client = build_llm_client(s)
+            resp = client.generate("Reply with the single word OK.", max_tokens=12)
+            print(f"  ping LLM:          OK ({resp.backend} / {resp.model}): {resp.text[:60]}")
+        except LLMError as exc:
+            print(f"  ping LLM:          FAILED ({exc})")
             return 1
     return 0
 
@@ -418,10 +493,10 @@ def build_parser() -> argparse.ArgumentParser:
     sp.add_argument("--show-sql", action="store_true")
     sp.add_argument("--show-context", action="store_true")
     sp.add_argument("--json", action="store_true")
-    sp.set_defaults(func=lambda _a: _todo("Milestone 4"))
+    sp.set_defaults(func=cmd_ask)
 
     sp = sub.add_parser("models", help="List configured/available LLM models")
-    sp.set_defaults(func=lambda _a: _todo("Milestone 4"))
+    sp.set_defaults(func=cmd_models)
 
     sp = sub.add_parser("eval", help="Evaluate retrieval, semantic compiler, or E2E answers")
     sp.add_argument("--mode", choices=["retrieval", "semantic", "e2e"], default="retrieval")
