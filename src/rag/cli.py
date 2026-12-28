@@ -93,6 +93,138 @@ def cmd_dwh_sql(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_cli_value(raw: str):
+    try:
+        return int(raw)
+    except ValueError:
+        pass
+    try:
+        return float(raw)
+    except ValueError:
+        return raw
+
+
+def _parse_cli_filter(spec: str) -> dict:
+    parts = spec.split(":", 2)
+    if len(parts) != 3:
+        raise ValueError(f"Filter must be field:op:value (got '{spec}')")
+    field, op, raw = parts
+    if op == "in":
+        value = [_parse_cli_value(v.strip()) for v in raw.split(",")]
+    elif op == "between":
+        value = [_parse_cli_value(v.strip()) for v in raw.split("..", 1)]
+    else:
+        value = _parse_cli_value(raw)
+    return {"field": field, "op": op, "value": value}
+
+
+def cmd_semantic_list(args: argparse.Namespace) -> int:
+    from rag.semantic.model import load_model
+
+    reg = load_model()
+    print("METRICS")
+    _print_rows(
+        ["metric", "type", "definition", "description"],
+        [(m.name, "ratio" if m.is_ratio else f"base ({m.dataset})",
+          f"{m.numerator}/{m.denominator}" if m.is_ratio else m.expr, m.description)
+         for m in reg.metrics.values()],
+    )
+    print("\nDIMENSIONS")
+    _print_rows(
+        ["dimension", "type", "scope", "label"],
+        [(d.name, "time" if d.time else "dimension",
+          ",".join(d.datasets) if d.datasets else ("all facts" if not d.time else ",".join(d.fact_maps)),
+          d.label)
+         for d in reg.dimensions.values()],
+    )
+    return 0
+
+
+def cmd_semantic_describe(args: argparse.Namespace) -> int:
+    from rag.semantic.model import load_model
+
+    reg = load_model()
+    name = args.name
+    if name in reg.metrics:
+        m = reg.metrics[name]
+        rows = [
+            ("type", "ratio" if m.is_ratio else "base metric"),
+            ("dataset", m.dataset or "-"),
+            ("expression", f"{m.numerator} / {m.denominator}" if m.is_ratio else str(m.expr)),
+            ("static filter", m.filter or "-"),
+            ("description", m.description),
+        ]
+        _print_rows(["property", "value"], rows)
+        return 0
+    if name in reg.dimensions:
+        d = reg.dimensions[name]
+        rows = [
+            ("type", "time dimension" if d.time else "dimension"),
+            ("label", d.label),
+            ("grains", ", ".join(d.grains) if d.grains else "-"),
+            ("maps", str(d.fact_maps) if d.time else str(d.default_dataset) + "." + str(d.default_column)),
+            ("scope", ", ".join(d.datasets) if d.datasets else "all facts"),
+        ]
+        _print_rows(["property", "value"], rows)
+        return 0
+    print(f"Unknown metric or dimension '{name}'", file=sys.stderr)
+    return 1
+
+
+def cmd_semantic_check(args: argparse.Namespace) -> int:
+    from rag.config import load_settings
+    from rag.dwh.connection import connect_read
+    from rag.semantic.model import load_model, validate_against_duckdb
+
+    s = load_settings()
+    reg = load_model()
+    con = connect_read(s.path(s.dwh_catalog_db), s.duckdb_memory_limit)
+    try:
+        errors = validate_against_duckdb(reg, con)
+    finally:
+        con.close()
+    if errors:
+        for e in errors:
+            print(f"FAIL: {e}")
+        return 1
+    print(f"OK: {len(reg.datasets)} datasets, {len(reg.dimensions)} dimensions, "
+          f"{len(reg.metrics)} metrics validated against live DuckDB views (PKs unique).")
+    return 0
+
+
+def cmd_semantic_query(args: argparse.Namespace) -> int:
+    from rag.semantic.engine import SemanticLayer
+    from rag.semantic.query import SemanticQuery
+
+    if bool(args.start) != bool(args.end):
+        raise ValueError("--start and --end must be provided together")
+    data = {
+        "metrics": args.metric,
+        "dimensions": args.by or [],
+        "filters": [_parse_cli_filter(f) for f in (args.filter or [])],
+        "order_by": [
+            {"field": o.rsplit(":", 1)[0], "direction": o.rsplit(":", 1)[1] if ":" in o else "desc"}
+            for o in (args.order_by or [])
+        ],
+        "limit": args.limit,
+    }
+    if args.grain:
+        data["time_grain"] = args.grain
+    if args.start:
+        data["time_range"] = {"start": args.start, "end": args.end}
+
+    layer = SemanticLayer(load_settings())
+    result = layer.execute(SemanticQuery.from_dict(data, layer.registry))
+    if result.rows:
+        _print_rows(result.columns, result.rows, args.format)
+    else:
+        print("(0 rows)")
+    if args.show_sql:
+        print(f"\n-- SQL (build {result.build_id})\n{result.sql}")
+    print(f"\n[{result.build_id}] {', '.join(result.tables)} | {result.row_count} rows | {result.elapsed_ms} ms")
+    return 0
+
+
 def cmd_doctor(args: argparse.Namespace) -> int:
     s = load_settings()
     print(f"Northstar {__version__}")
@@ -150,16 +282,29 @@ def build_parser() -> argparse.ArgumentParser:
 
     sp = sub.add_parser("semantic", help="Inspect and query the YAML semantic layer")
     sem_sub = sp.add_subparsers(dest="semantic_command", required=True)
-    for name, help_text in [
-        ("list", "List metrics and dimensions"),
-        ("describe", "Describe one metric or dimension"),
-        ("check", "Validate model against live DuckDB views"),
-        ("query", "Execute a deterministic semantic query"),
-    ]:
-        c = sem_sub.add_parser(name, help=help_text)
-        if name == "describe":
-            c.add_argument("name")
-        c.set_defaults(func=lambda _a: _todo("Milestone 2"))
+
+    c = sem_sub.add_parser("list", help="List metrics and dimensions")
+    c.set_defaults(func=cmd_semantic_list)
+
+    c = sem_sub.add_parser("describe", help="Describe one metric or dimension")
+    c.add_argument("name")
+    c.set_defaults(func=cmd_semantic_describe)
+
+    c = sem_sub.add_parser("check", help="Validate model against live DuckDB views")
+    c.set_defaults(func=cmd_semantic_check)
+
+    c = sem_sub.add_parser("query", help="Execute a deterministic semantic query")
+    c.add_argument("--metric", action="append", required=True)
+    c.add_argument("--by", action="append")
+    c.add_argument("--grain", choices=["day", "week", "month", "quarter", "year"])
+    c.add_argument("--start", help="YYYY-MM-DD (requires --end)")
+    c.add_argument("--end", help="YYYY-MM-DD (requires --start)")
+    c.add_argument("--filter", action="append", help="field:op:value (in: a,b; between: a..b)")
+    c.add_argument("--order-by", action="append", help="field:asc|desc")
+    c.add_argument("--limit", type=int, default=50)
+    c.add_argument("--format", choices=["table", "csv", "json"], default="table")
+    c.add_argument("--show-sql", action="store_true")
+    c.set_defaults(func=cmd_semantic_query)
 
     sp = sub.add_parser("ingest", help="Ingest .txt files into the RAG index")
     sp.add_argument("path", nargs="?", default="data/sample_docs")

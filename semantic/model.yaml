@@ -1,0 +1,116 @@
+version: 1
+catalog_schema: marts
+
+datasets:
+  dim_products:
+    table: marts.dim_products
+    primary_key: product_id
+    columns: [product_id, product_name, category, unit_price, unit_cost, launch_date, warranty_policy_code, recall_bulletin_code]
+  dim_customers:
+    table: marts.dim_customers
+    primary_key: customer_id
+    columns: [customer_id, customer_name, region, segment, signup_date]
+  fact_orders:
+    table: marts.fact_orders
+    primary_key: order_id
+    time_column: order_date
+    columns: [order_id, customer_id, product_id, order_date, quantity, unit_price, discount_amount, net_revenue, cost, status, channel, batch_code, warranty_registered_at, order_year, order_month]
+  fact_warranty_claims:
+    table: marts.fact_warranty_claims
+    primary_key: claim_id
+    time_column: claim_date
+    columns: [claim_id, order_id, customer_id, product_id, claim_date, failure_code, batch_code, repair_cost, resolution_days, status, claim_year, claim_month]
+
+# many-to-one only; the compiler refuses fact-to-fact SQL joins
+relationships:
+  - {name: orders_products, from: fact_orders.product_id, to: dim_products.product_id}
+  - {name: claims_products, from: fact_warranty_claims.product_id, to: dim_products.product_id}
+  - {name: orders_customers, from: fact_orders.customer_id, to: dim_customers.customer_id}
+  - {name: claims_customers, from: fact_warranty_claims.customer_id, to: dim_customers.customer_id}
+
+dimensions:
+  product_id:
+    label: "Product model code"
+    map: {default: {dataset: dim_products, column: product_id}}
+  product_category:
+    label: "Product category"
+    map: {default: {dataset: dim_products, column: category}}
+  policy_code:
+    label: "Warranty policy code"
+    map: {default: {dataset: dim_products, column: warranty_policy_code}}
+  bulletin_code:
+    label: "Recall bulletin code"
+    map: {default: {dataset: dim_products, column: recall_bulletin_code}}
+  region:
+    label: "Customer region"
+    map: {default: {dataset: dim_customers, column: region}}
+  segment:
+    label: "Customer segment"
+    map: {default: {dataset: dim_customers, column: segment}}
+  channel:
+    label: "Sales channel"
+    map:
+      default: {dataset: fact_orders, column: channel}
+      datasets: [fact_orders]
+  failure_code:
+    label: "Claim failure code"
+    map:
+      default: {dataset: fact_warranty_claims, column: failure_code}
+      datasets: [fact_warranty_claims]
+  batch_code:
+    label: "Manufacturing batch code"
+    map:
+      default: {dataset: fact_orders, column: batch_code}
+      datasets: [fact_orders]
+  period:
+    label: "Calendar period (conformed time dimension)"
+    time: true
+    grains: [day, week, month, quarter, year]
+    map:
+      fact_orders: {column: order_date}
+      fact_warranty_claims: {column: claim_date}
+
+metrics:
+  revenue:
+    dataset: fact_orders
+    expr: "SUM(net_revenue)"
+    filter: "status = 'completed'"
+    description: "Net revenue from completed orders"
+  units_sold:
+    dataset: fact_orders
+    expr: "SUM(quantity)"
+    filter: "status = 'completed'"
+    description: "Units shipped on completed orders"
+  order_count:
+    dataset: fact_orders
+    expr: "COUNT(DISTINCT order_id)"
+    filter: "status = 'completed'"
+    description: "Count of completed orders"
+  revenue_minus_cost:
+    dataset: fact_orders
+    expr: "SUM(net_revenue - cost)"
+    filter: "status = 'completed'"
+    description: "Gross profit on completed orders"
+  eligible_registration_orders:
+    dataset: fact_orders
+    expr: "COUNT(DISTINCT order_id)"
+    filter: "warranty_registered_at IS NOT NULL AND date_diff('day', order_date, warranty_registered_at) <= 30"
+    description: "Completed orders registered within 30 days of order date"
+  claim_count:
+    dataset: fact_warranty_claims
+    expr: "COUNT(DISTINCT claim_id)"
+    description: "Number of warranty claims"
+  avg_repair_cost:
+    dataset: fact_warranty_claims
+    expr: "AVG(repair_cost)"
+    zero_fill: false
+    description: "Mean repair cost per claim"
+  avg_order_value:
+    ratio: {numerator: revenue, denominator: order_count}
+    description: "Revenue divided by completed order count"
+  gross_margin_pct:
+    ratio: {numerator: revenue_minus_cost, denominator: revenue}
+    description: "Gross margin as a fraction (0..1)"
+  warranty_claim_rate:
+    ratio: {numerator: claim_count, denominator: units_sold}
+    description: "Claims per completed unit sold in the same period"

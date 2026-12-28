@@ -7,9 +7,9 @@ from pathlib import Path
 import duckdb
 
 
-def apply_pragmas(con: duckdb.DuckDBPyConnection, memory_limit: str = "1GB") -> None:
+def apply_pragmas(con: duckdb.DuckDBPyConnection, memory_limit: str = "1GB", threads: int = 4) -> None:
     con.execute(f"PRAGMA memory_limit='{memory_limit}'")
-    con.execute("PRAGMA threads=4")
+    con.execute(f"PRAGMA threads={threads}")
 
 
 def connect_write(db_path: Path | str, memory_limit: str = "1GB") -> duckdb.DuckDBPyConnection:
@@ -22,5 +22,6 @@ def connect_write(db_path: Path | str, memory_limit: str = "1GB") -> duckdb.Duck
 
 def connect_read(db_path: Path | str, memory_limit: str = "1GB") -> duckdb.DuckDBPyConnection:
     con = duckdb.connect(str(db_path), read_only=True)
-    apply_pragmas(con, memory_limit)
+    # Single-threaded reads make floating-point aggregations bit-for-bit deterministic.
+    apply_pragmas(con, memory_limit, threads=1)
     return con
