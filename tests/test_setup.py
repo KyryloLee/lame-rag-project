@@ -18,7 +18,8 @@ def test_config_defaults(tmp_path, monkeypatch):
     assert s.chunk_size == 1000
     assert s.chunk_overlap == 150
     assert s.rag_top_k == 4
-    assert s.path("data/index/rag.db").is_absolute()
+    assert s.rag_db_path == "data/index/rag.duckdb"
+    assert s.path(s.rag_db_path).is_absolute()
 
 
 def test_cli_parser_has_all_commands():

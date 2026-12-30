@@ -24,7 +24,7 @@ class Settings:
 
     # RAG
     embedding_model: str = "BAAI/bge-small-en-v1.5"
-    rag_db_path: str = "data/index/rag.db"
+    rag_db_path: str = "data/index/rag.duckdb"
     chunk_size: int = 1000
     chunk_overlap: int = 150
     rag_top_k: int = 4
@@ -54,7 +54,7 @@ def load_settings(env_file: Path | None = None) -> Settings:
         opencode_model=env("OPENCODE_MODEL", "deepseek-v4.1-flash-free").strip(),
         opencode_cli_path=env("OPENCODE_CLI_PATH").strip(),
         embedding_model=env("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5").strip(),
-        rag_db_path=env("RAG_DB_PATH", "data/index/rag.db").strip(),
+        rag_db_path=env("RAG_DB_PATH", "data/index/rag.duckdb").strip(),
         chunk_size=int(env("CHUNK_SIZE", "1000")),
         chunk_overlap=int(env("CHUNK_OVERLAP", "150")),
         rag_top_k=int(env("RAG_TOP_K", "4")),

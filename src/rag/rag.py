@@ -1,4 +1,4 @@
-"""Pure-text RAG facade: ingest_text(str), .txt file ingest, NumPy retrieval."""
+"""Pure-text RAG facade: ingest_text(str), .txt file ingest, DuckDB VSS retrieval."""
 
 from __future__ import annotations
 
@@ -6,13 +6,10 @@ import hashlib
 from pathlib import Path
 from typing import Iterable
 
-import numpy as np
-
 from rag.chunking import chunk_text
 from rag.config import ROOT, Settings
 from rag.embeddings import Embedder, FastEmbedEmbedder
 from rag.loaders import UnsupportedFileError, extract_text
-from rag.retrieval import cosine_similarity, top_k
 from rag.store import VectorStore
 from rag.types import ChunkHit, IngestStats
 
@@ -133,22 +130,17 @@ class RAGIndex:
 
     def retrieve(self, query: str, k: int | None = None) -> list[ChunkHit]:
         top = self.settings.rag_top_k if k is None else k
-        meta, matrix = self.store.load_all()
-        if not meta:
-            return []
         qvec = self.embedder.embed_query(query)
-        scores = cosine_similarity(matrix, qvec)
-        idxs = top_k(scores, top, tie_breakers=[m["chunk_index"] for m in meta])
         return [
             ChunkHit(
-                source=meta[i]["source"],
-                chunk_index=meta[i]["chunk_index"],
-                text=meta[i]["text"],
-                score=float(scores[i]),
-                doc_id=meta[i]["doc_id"],
-                chunk_id=meta[i]["chunk_id"],
+                source=row["source"],
+                chunk_index=row["chunk_index"],
+                text=row["text"],
+                score=row["score"],
+                doc_id=row["doc_id"],
+                chunk_id=row["chunk_id"],
             )
-            for i in idxs
+            for row in self.store.search(qvec, top)
         ]
 
     def corpus_summary(self) -> dict:

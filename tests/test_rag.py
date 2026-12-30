@@ -1,4 +1,4 @@
-"""M3: text-only loader, chunker, SQLite store, NumPy retrieval, and CLI gates."""
+"""M3: text-only loader, chunker, DuckDB VSS store, HNSW retrieval, and CLI gates."""
 
 from __future__ import annotations
 
@@ -14,8 +14,7 @@ from rag.config import ROOT, Settings
 from rag.embeddings import _l2_normalize
 from rag.loaders import UnsupportedFileError, extract_text
 from rag.rag import RAGIndex
-from rag.retrieval import cosine_similarity, top_k
-from rag.store import VectorStore
+from rag.store import INDEX_NAME, VectorStore
 
 
 class FakeEmbedder:
@@ -103,14 +102,52 @@ def test_l2_normalize_handles_zero_vectors():
     np.testing.assert_allclose(out[1], [0.0, 0.0])
 
 
-def test_cosine_and_top_k_deterministic_ties():
-    m = np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 0.0]], dtype=np.float32)
-    q = np.array([1.0, 0.0], dtype=np.float32)
-    scores = cosine_similarity(m, q)
-    np.testing.assert_allclose(scores, [1.0, 0.0, 1.0], atol=1e-6)
-    assert top_k(scores, 3) == [0, 2, 1]
-    assert top_k(scores, 1) == [0]
-    assert top_k(np.array([], dtype=np.float32), 4) == []
+def test_hnsw_index_created_and_scores_ordered(fake_index):
+    fake_index.ingest_text("OVERHEAT thermal pad recall EB-07", "note-a")
+    fake_index.ingest_text("Industrial arm WP-IND-2024 calibration", "note-b")
+    hits = fake_index.retrieve("OVERHEAT thermal pad", k=2)
+    assert len(hits) == 2
+    assert hits[0].source == "note-a"
+    assert hits[0].score >= hits[1].score
+    assert all(0.0 <= h.score <= 1.0 + 1e-6 for h in hits)
+    assert fake_index.store.stats()["index"] == "hnsw_cosine"
+
+    import duckdb
+    con = duckdb.connect(str(fake_index.store.db_path))
+    try:
+        con.execute("LOAD vss")
+        con.execute("SET hnsw_enable_experimental_persistence = true")
+        names = {r[0] for r in con.execute("SELECT index_name FROM duckdb_indexes()").fetchall()}
+        assert INDEX_NAME in names
+        info = con.execute("SELECT * FROM pragma_hnsw_index_info()").fetchall()
+        assert info and info[0][2] == INDEX_NAME and info[0][6] == 2  # 2 indexed nodes
+    finally:
+        con.close()
+
+
+def test_hnsw_index_scan_used_for_nontrivial_corpus(tmp_path):
+    store = VectorStore(tmp_path / "idx.duckdb")
+    rng = np.random.default_rng(0)
+    vecs = rng.normal(size=(600, 32)).astype("float32")
+    vecs /= np.linalg.norm(vecs, axis=1, keepdims=True)
+    try:
+        store.upsert_document(
+            "synthetic", "txt", "sha", [f"chunk {i}" for i in range(600)],
+            vecs, "fake-hash-32", 32,
+        )
+        hits = store.search(vecs[7], 4)
+        assert hits[0]["chunk_index"] == 7
+        con = store._connect()
+        plan = con.execute(
+            "EXPLAIN WITH top_ids AS ("
+            "  SELECT chunk_id FROM chunks "
+            "  ORDER BY array_cosine_distance(embedding, ?::FLOAT[32]) ASC LIMIT ?"
+            ") SELECT c.chunk_id FROM top_ids t JOIN chunks c USING (chunk_id)",
+            [vecs[7].tolist(), 4],
+        ).fetchall()[0][1]
+        assert "Hnsw Index Scan" in plan
+    finally:
+        store.close()
 
 
 # --- Store / RAGIndex -------------------------------------------------------
@@ -174,7 +211,7 @@ def test_dry_run_does_not_write_index(tmp_path, fake_index):
 
 
 def test_ingest_cli_dry_run_and_strict(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("RAG_DB_PATH", str(tmp_path / "cli_rag.db"))
+    monkeypatch.setenv("RAG_DB_PATH", str(tmp_path / "cli_rag.duckdb"))
     assert main(["ingest", "--dry-run", str(ROOT / "data" / "sample_docs")]) == 0
     out = capsys.readouterr().out
     assert "16 .txt files" in out

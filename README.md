@@ -21,7 +21,7 @@ Requires macOS with `uv` (`brew install uv`). Python 3.12 is pinned by `.venv`/`
 uv sync
 uv run rag doctor                 # env, config, imports
 uv run rag dwh build              # deterministic seed 42 -> CSV -> Hive-partitioned Parquet -> views
-uv run rag ingest data/sample_docs  # 16 .txt files -> 20 chunks, local ONNX embeddings -> SQLite
+uv run rag ingest data/sample_docs  # 16 .txt files -> 20 chunks, local ONNX embeddings -> DuckDB VSS
 uv run rag models                 # configured LLM backends and readiness
 uv run rag ask "How many OVERHEAT claims were filed for XR-4 and what does EB-07 require?"
 ```
@@ -70,8 +70,8 @@ uv run rag doctor --ping-llm
                              │            │ text-only RAG (str->list[str])│
                              │            │ .txt loader -> recursive      │
                              │            │ chunker -> BGE-small ONNX     │
-                             │            │ -> SQLite BLOBs -> NumPy      │
-                             │            │ cosine top-k -> [Doc N]       │
+                             │            │ -> DuckDB FLOAT[384] -> VSS   │
+                             │            │ HNSW cosine top-k -> [Doc N]  │
                              │            └──────────────┬───────────────┘
                              └───────────────┬───────────┘
                                              ▼
@@ -91,7 +91,9 @@ uv run rag doctor --ping-llm
   read-only with `PRAGMA threads=1` for deterministic floating-point sums.
 - **Text-only RAG core.** `chunk_text(str, size, overlap) -> list[str]`; loader accepts
   only `.txt` (UTF-8/BOM/CRLF normalized), no page numbers, no metadata side-channels.
-  Incremental SHA-256 hash ingest; embedding model/dim is pinned in SQLite.
+  Incremental SHA-256 hash ingest; embedding model/dim is pinned in DuckDB `meta`,
+  and embeddings are indexed by a VSS HNSW cosine index (`data/index/rag.duckdb`,
+  rebuilt lazily after writes; VSS is auto-installed on first use).
 - **Ordered hybrid execution.** Deterministic DWH first → ≤4 distinct short values from
   `product_id`, `policy_code`, `bulletin_code`, `failure_code`, `batch_code` appended to
   the RAG query (≤160 chars) → grounded synthesis. If one stage fails, the answer can
@@ -116,7 +118,7 @@ uv run rag doctor --ping-llm
 | `rag semantic query --metric ... [--by ...] [--grain ...] [--start ... --end ...] [--filter field:op:value] [--show-sql]` | Execute a deterministic semantic query |
 | `rag ingest [path] [--dry-run] [--strict] [--rebuild]` | Ingest `.txt` files; non-`.txt` files are skipped with a count (`--strict` fails) |
 | `rag ingest-text --source <label> --text "<text or ->"` | Ingest an arbitrary plain string |
-| `rag search "<query>" [--k N] [--json]` | NumPy cosine top-k retrieval (no LLM) |
+| `rag search "<query>" [--k N] [--json]` | DuckDB VSS HNSW cosine top-k retrieval (no LLM) |
 | `rag ask "<question>" [--source auto\|dwh\|rag\|hybrid] [--llm groq\|opencode] [--model ...] [--k N] [--show-sql] [--show-context] [--json]` | Full two-source answer pipeline |
 | `rag models` | Show configured backends, models, and readiness |
 | `rag eval --mode retrieval\|semantic\|e2e [--llm ...] [--offline] [--k N] [--limit N] [--yes] [--json]` | Evaluate 36 questions and write JSON report to `eval/results/` |

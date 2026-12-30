@@ -13,7 +13,7 @@ def tmp_settings(tmp_path) -> Settings:
     return Settings(
         dwh_root=str(tmp_path / "lake"),
         dwh_catalog_db=str(tmp_path / "dwh_catalog.duckdb"),
-        rag_db_path=str(tmp_path / "index" / "rag.db"),
+        rag_db_path=str(tmp_path / "index" / "rag.duckdb"),
     )
 
 
